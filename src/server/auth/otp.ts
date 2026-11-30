@@ -56,7 +56,7 @@ async function recordFailure(ctx: Ctx, eh: string, email: string, staffId: strin
         text: simpleEmail([
           `Sign-in for ${maskEmail(email)} was locked after ${fails} wrong one-time codes in 24 hours.`,
           `Last attempt from IP ${ctx.ip ?? "unknown"} at ${ctx.now.toISOString()}.`,
-          "If the staff member did not cause this, treat it as an attempt to guess their code and inform Information Security.",
+          "If the staff member did not cause this, treat it as an attempt to guess their code and inform the Wakeel team.",
           "To unlock: Administration > Staff > Unlock sign-in.",
         ]),
       });
@@ -69,7 +69,7 @@ async function recordFailure(ctx: Ctx, eh: string, email: string, staffId: strin
       dedupeKey: `signin-spike:${ctx.now.toISOString().slice(0, 13)}`,
       to: admins,
       subject: "WakeelBoost security alert: unusual number of failed sign-ins",
-      text: simpleEmail([`${hour} wrong one-time codes were entered across all accounts in the last hour.`, "This can indicate an attempt to guess staff sign-in codes. Inform Information Security."]),
+      text: simpleEmail([`${hour} wrong one-time codes were entered across all accounts in the last hour.`, "This can indicate an attempt to guess staff sign-in codes. Inform the Wakeel team."]),
     });
   }
 }
@@ -141,7 +141,7 @@ async function sendCode(ctx: Ctx, email: string, staffId: string, challenge: str
       text: simpleEmail([
         `Your one-time sign-in code is: ${code}`,
         `It expires in ${Math.round(config.otpTtlSeconds / 60)} minutes and can be used once.`,
-        "If you did not request this code, contact Information Security.",
+        "If you did not request this code, contact the Wakeel team.",
       ]),
       attachments: [],
     });

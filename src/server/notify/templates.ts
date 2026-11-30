@@ -3,6 +3,8 @@ import { formatKobo } from "../money";
 import { formatLagos } from "../time";
 import { STAGE_LABELS, REQUIRED_ACTION, type Stage } from "../domain/stages";
 
+const EMAIL_SIGN_OFF = "WakeelBoost Work Desk · Alternative Bank";
+
 /** Notifications never include BVN/TIN values. */
 export interface AssessmentSummary {
   aprPercent: string;
@@ -67,11 +69,11 @@ export function assignmentEmail(p: {
       "",
       `Open the case (sign-in required): ${caseLink(p.applicationId, p.taskId)}`,
       "",
-      "Powered by DKTA Technologies @2026",
+      EMAIL_SIGN_OFF,
     ].join("\n"),
   };
 }
 
 export function simpleEmail(lines: string[]) {
-  return ["WakeelBoost Work Desk", "", ...lines, "", "Powered by DKTA Technologies @2026"].join("\n");
+  return ["WakeelBoost Work Desk", "", ...lines, "", EMAIL_SIGN_OFF].join("\n");
 }

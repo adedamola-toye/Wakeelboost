@@ -13,7 +13,7 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
           {error.digest && <p>Reference: {error.digest}</p>}
           <a style={{ color: "#FFC900" }} href="/queue">Return to My Action Queue</a>
         </main>
-        <footer style={{ padding: "14px 24px", color: "#a6a7ad", fontSize: 13 }}>Powered by DKTA Technologies @2026</footer>
+        <footer style={{ padding: "14px 24px", color: "#a6a7ad", fontSize: 13 }}>WakeelBoost Work Desk · Alternative Bank</footer>
       </body>
     </html>
   );

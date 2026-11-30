@@ -41,13 +41,12 @@ export function BankEndorsement({ height = 24 }: { height?: number }) {
   );
 }
 
-export const FOOTER_TEXT = "Powered by DKTA Technologies @2026";
+export const FOOTER_TEXT = "WakeelBoost Work Desk · Alternative Bank";
 
 export function Footer({ className = "footer" }: { className?: string }) {
   return (
     <footer className={className}>
       <span>WakeelBoost Work Desk · The Alternative Bank · Internal use only</span>
-      <span>{FOOTER_TEXT}</span>
     </footer>
   );
 }
