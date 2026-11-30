@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { db, withTx } from "../db";
 import type { Ctx } from "../context";
 import { audit, auditOutsideTx } from "../audit";
@@ -126,9 +127,15 @@ export async function requestOtp(ctx: Ctx, rawEmail: string): Promise<{ message:
     await audit(tx, ctx, { action: "OTP_REQUEST", actorId: staff.id, actorEmail: email, details: { challengeId: c.rows[0].id } });
     return c.rows[0].id;
   });
-  // Sent without awaiting (security review M14): the response time must not reveal whether the email
-  // belongs to staff. Failures are audited; the person simply requests a new code.
-  void sendCode(ctx, email, staff.id, challenge, code).catch((e) => console.error("[otp] code email could not be audited", e instanceof Error ? e.message : e));
+  // Sent after the response (security review M14: response time must not reveal whether the email
+  // belongs to staff). `after` keeps the serverless runtime alive until the send completes; outside
+  // a request scope (scripts/tests) fall back to a normal background promise.
+  const deliver = () => sendCode(ctx, email, staff.id, challenge, code).catch((e) => console.error("[otp] code email could not be audited", e instanceof Error ? e.message : e));
+  try {
+    after(deliver);
+  } catch {
+    void deliver();
+  }
   return { message: GENERIC_OTP_MESSAGE };
 }
 

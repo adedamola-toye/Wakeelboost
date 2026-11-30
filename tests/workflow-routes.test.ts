@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/server/db";
 import { NAIRA } from "@/server/money";
-import { actionQueue } from "@/server/domain/views";
+import { actionQueue, getCase, processedRequests } from "@/server/domain/views";
 import { adminAssignTask, grantRole, revokeRole, eligibleForTask } from "@/server/domain/admin";
 import { performTaskAction } from "@/server/domain/workflow";
 import { act, appRow, approveFirstReview, createSubmittedCase, ctxFor, driveToClosed, driveToOffer, openTaskOf } from "@/server/demo/scenario";
@@ -231,6 +231,22 @@ describe("action queue", () => {
     expect(q.rows.find((r) => r.application_id === a)).toBeUndefined();
     const t = await openTaskOf(a);
     expect(t.assignee_id).toBeNull(); // only CO1 holds CREDIT_OFFICER_1, and they endorsed -> exception
+  });
+
+  it("the assigned second reviewer sees a Route 2 case in their queue, can open it, and finds it afterwards", async () => {
+    const id = await createSubmittedCase({ initiator: "MERCHANT_OFFICER", amountKobo: 500_000_001 });
+    await act(id, "ENDORSE");
+    await approveFirstReview(id);
+    const t = await openTaskOf(id);
+    expect(t.stage).toBe("SECOND_CREDIT_REVIEW");
+    const reviewer = await staffId(t.email!);
+    const queue = await actionQueue(db, reviewer, {});
+    expect(queue.rows.map((r) => r.application_id)).toContain(id);
+    const detail = await getCase(await ctxFor(t.email!), id);
+    expect(detail.access.canView).toBe(true);
+    await act(id, "PROCEED");
+    const done = await processedRequests(db, reviewer, { outcome: "approved" });
+    expect(done.rows.map((r) => r.application_id)).toContain(id);
   });
 });
 

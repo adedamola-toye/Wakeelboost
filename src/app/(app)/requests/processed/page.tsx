@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight, ClipboardCheck, Search } from "lucide-react";
 import { requireUser } from "../../../_lib/auth";
 import { db } from "@/server/db";
-import { PROCESSED_OUTCOMES, processedRequests, type ProcessedOutcome } from "@/server/domain/views";
+import { PROCESSED_OUTCOMES, processedRequests, actionQueue, type ProcessedOutcome } from "@/server/domain/views";
 import { ACTION_LABELS, STAGE_LABELS, type Stage, type TaskAction } from "@/server/domain/stages";
 import { ROLE_LABELS, type Role } from "@/server/domain/roles";
 import { formatKobo } from "@/server/money";
@@ -24,6 +24,7 @@ export default async function Processed({ searchParams }: { searchParams: Promis
     pageSize: 20,
   });
   const filtered = !!(outcome || sp.q);
+  const openCases = await actionQueue(db, session.staffId, { pageSize: 100, sort: "waiting", dir: "desc" });
   return (
     <>
       <PageHeader
@@ -36,6 +37,52 @@ export default async function Processed({ searchParams }: { searchParams: Promis
           </>
         }
       />
+      {openCases.rows.length > 0 && (
+        <div className="card" style={{ marginBottom: 16 }}>
+          <h2>Waiting for your action</h2>
+          <p className="small muted" style={{ marginTop: 0 }}>
+            Requests routed to you that you have not decided on yet.
+          </p>
+          <div className="table-wrap">
+            <table className="data responsive">
+              <thead>
+                <tr>
+                  <th scope="col">Request ID</th>
+                  <th scope="col">Customer</th>
+                  <th scope="col">Amount</th>
+                  <th scope="col">Stage</th>
+                  <th scope="col">Assigned</th>
+                  <th scope="col">
+                    <span className="sr-only">Open</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {openCases.rows.map((r) => (
+                  <tr key={r.task_id} className="clickable">
+                    <td className="nowrap" data-label="Request ID">
+                      <Link className="row-link mono" href={`/requests/${r.application_id}?task=${r.task_id}`}>
+                        {r.ref}
+                      </Link>
+                    </td>
+                    <td data-label="Customer">{r.customer_name ?? "—"}</td>
+                    <td className="num" data-label="Amount">{formatKobo(r.requested_amount_kobo)}</td>
+                    <td data-label="Stage">
+                      <StageChip stage={r.stage} status="IN_PROGRESS" />
+                    </td>
+                    <td className="small nowrap" data-label="Assigned">{formatLagos(r.assigned_at)}</td>
+                    <td className="row-actions">
+                      <Link className="btn btn-sm" href={`/requests/${r.application_id}?task=${r.task_id}`}>
+                        Open <ArrowRight className="icon" aria-hidden="true" />
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
       <form className="filters" method="get" role="search" aria-label="Filter processed requests">
         <div className="field">
           <label htmlFor="pq">Search</label>

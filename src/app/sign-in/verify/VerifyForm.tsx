@@ -4,7 +4,7 @@ import { useActionState, useEffect, useState } from "react";
 import { resendOtpAction, verifyOtpAction } from "../actions";
 
 const WORKSPACES = [
-  { v: "STAFF", l: "Staff" },
+  { v: "STAFF", l: "Staff / other roles" },
   { v: "RM", l: "Relationship Manager" },
   { v: "ANM", l: "Agent Network Manager" },
   { v: "MERCHANT_OFFICER", l: "Merchant Officer" },
@@ -45,6 +45,9 @@ export function VerifyForm({ next, as, expiresAt, ttlMs }: { next: string; as: s
             </label>
           ))}
         </fieldset>
+        <p className="auth-feedback" style={{ marginTop: 0 }}>
+          Choose <strong>Staff / other roles</strong> if your role is not listed (for example Credit Officer, Credit Lead, Disbursement Officer, Legal, Shariah, Product Manager or Admin).
+        </p>
         <button type="submit" className="auth-continue" disabled={pending}>
           Continue <span aria-hidden="true">↗</span>
         </button>

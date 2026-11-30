@@ -10,6 +10,7 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
         <main style={{ padding: 32, maxWidth: 560 }}>
           <h1>Something went wrong</h1>
           <p>The application hit an unexpected error. Please reload the page.</p>
+          <p>If you were signing in, choose <strong>Staff / other roles</strong> when your role is not listed, and make sure the workspace matches your role assignment.</p>
           {error.digest && <p>Reference: {error.digest}</p>}
           <a style={{ color: "#FFC900" }} href="/queue">Return to My Action Queue</a>
         </main>
