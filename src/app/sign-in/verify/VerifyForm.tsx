@@ -8,6 +8,8 @@ const WORKSPACES = [
   { v: "RM", l: "Relationship Manager" },
   { v: "ANM", l: "Agent Network Manager" },
   { v: "MERCHANT_OFFICER", l: "Merchant Officer" },
+  { v: "MERCHANT_OFFICER_LEAD", l: "Merchant Officer Lead" },
+  { v: "MERCHANT_HEAD", l: "Merchant Head" },
 ];
 
 export function VerifyForm({ next, as, expiresAt, ttlMs }: { next: string; as: string; expiresAt: number; ttlMs: number }) {

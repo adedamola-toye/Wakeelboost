@@ -54,7 +54,7 @@ export interface AppRow {
   customer_id: string | null;
   applicant_type: "INDIVIDUAL" | "ENTERPRISE" | "LIMITED";
   initiator_id: string;
-  initiator_role: "RM" | "ANM" | "MERCHANT_OFFICER";
+  initiator_role: "RM" | "ANM" | "MERCHANT_OFFICER" | "MERCHANT_OFFICER_LEAD" | "MERCHANT_HEAD";
   region: string | null;
   business_unit: string | null;
   status: string;
@@ -128,6 +128,8 @@ export async function assignmentSpec(tx: Tx, app: AppRow, stage: Stage): Promise
     case "BUSINESS_ENDORSEMENT": {
       if (app.initiator_role === "RM") return { roles: ["RBE"], exclude: [app.initiator_id] };
       if (app.initiator_role === "MERCHANT_OFFICER") return { roles: ["MERCHANT_OFFICER_LEAD"], exclude: [app.initiator_id] };
+      if (app.initiator_role === "MERCHANT_OFFICER_LEAD") return { roles: ["MERCHANT_HEAD"], exclude: [app.initiator_id] };
+      if (app.initiator_role === "MERCHANT_HEAD") return { roles: ["DIVISIONAL_HEAD"], exclude: [app.initiator_id] };
       const zone = zoneForRegion(app.region);
       if (zone === "NORTH") return { roles: ["ANM_LEAD_NORTH"], exclude: [app.initiator_id] };
       if (zone === "SOUTH") return { roles: ["ANM_LEAD_SOUTH"], exclude: [app.initiator_id] };

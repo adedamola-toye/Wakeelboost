@@ -182,7 +182,7 @@ export interface DraftInput {
 export async function createDraft(ctx: Ctx, p: { initiatorRole: string; applicantType: ApplicantType }) {
   const actor = ctx.actor;
   if (!actor) throw forbidden();
-  if (!isInitiatorRole(p.initiatorRole)) throw invalid("Choose RM, ANM or Merchant Officer as the initiating role.");
+  if (!isInitiatorRole(p.initiatorRole)) throw invalid("Choose a valid initiating role.");
   if (!["INDIVIDUAL", "ENTERPRISE", "LIMITED"].includes(p.applicantType)) throw invalid("Choose Individual, Enterprise or Limited.");
   return withTx(async (tx) => {
     const ra = (

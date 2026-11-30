@@ -106,6 +106,12 @@ describe("business endorsement paths", () => {
     const id = await createSubmittedCase({ initiator: "MERCHANT_OFFICER", amountKobo: NAIRA(1_000) });
     expect((await openTaskOf(id)).email).toBe("mo.lead@altbank.ng");
   });
+  it("Merchant Officer Lead → Merchant Head; Merchant Head → Divisional Head", async () => {
+    const lead = await createSubmittedCase({ initiator: "MERCHANT_OFFICER_LEAD", amountKobo: NAIRA(1_000) });
+    expect((await openTaskOf(lead)).email).toBe("merchant.head@altbank.ng");
+    const head = await createSubmittedCase({ initiator: "MERCHANT_HEAD", amountKobo: NAIRA(1_000) });
+    expect((await openTaskOf(head)).email).toBe("div.head@altbank.ng");
+  });
   it("ANM North → North ANM Lead; ANM South → South ANM Lead", async () => {
     const n = await createSubmittedCase({ initiator: "ANM_NORTH", amountKobo: NAIRA(1_000) });
     const s = await createSubmittedCase({ initiator: "ANM_SOUTH", amountKobo: NAIRA(1_000) });

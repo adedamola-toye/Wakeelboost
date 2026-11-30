@@ -10,6 +10,7 @@ import { nairaInWords } from "../words";
 import { docxToPdf, renderDocx, type TemplateDocType } from "./offer-docx";
 import { currentSecondSignatory } from "./signatory";
 import { assetCostKobo, type ApplicantType, type DraftData } from "./application-data";
+import { businessEndorserTitle, initiatorTitle } from "./roles";
 
 /**
  * Offer template placeholders. Templates are bank-owned HTML with these tokens:
@@ -275,8 +276,8 @@ export async function buildOfferFiles(tx: Db, app: Record<string, unknown> & { i
     const ppl = (await tx.query("SELECT id, full_name FROM staff WHERE id = ANY($1::uuid[])", [[app.initiator_id, app.endorser_id].filter(Boolean)])).rows;
     const sig = await currentSecondSignatory(tx);
     const nameOf = (id: string | null) => ppl.find((p: { id: string }) => p.id === id)?.full_name ?? "";
-    const endorserRole = app.initiator_role === "RM" ? "Regional Business Executive" : app.initiator_role === "MERCHANT_OFFICER" ? "Merchant Officer Lead" : "ANM Lead";
-    const initiatorTitle = app.initiator_role === "RM" ? "Relationship Manager" : app.initiator_role === "ANM" ? "Agent Network Manager" : "Merchant Officer";
+    const endorserRole = businessEndorserTitle(app.initiator_role);
+    const initiatorRoleTitle = initiatorTitle(app.initiator_role);
     const { values, loops } = offerDocxValues({
       app,
       data,
@@ -284,7 +285,7 @@ export async function buildOfferFiles(tx: Db, app: Record<string, unknown> & { i
       tin,
       directors: dirs,
       assessment: assessment as unknown as OfferData["assessment"],
-      people: { initiatorName: nameOf(app.initiator_id), initiatorTitle, endorserName: nameOf(app.endorser_id), endorserTitle: endorserRole, secondSignatoryName: sig.name, secondSignatoryTitle: sig.title },
+      people: { initiatorName: nameOf(app.initiator_id), initiatorTitle: initiatorRoleTitle, endorserName: nameOf(app.endorser_id), endorserTitle: endorserRole, secondSignatoryName: sig.name, secondSignatoryTitle: sig.title },
       now,
       offerIssuedAt: (await tx.query("SELECT issued_at FROM offer_letters WHERE application_id = $1 AND status = 'ISSUED' ORDER BY issued_at DESC LIMIT 1", [app.id])).rows[0]?.issued_at ?? null,
     });

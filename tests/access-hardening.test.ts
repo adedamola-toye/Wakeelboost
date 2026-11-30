@@ -95,6 +95,24 @@ describe("access control hardening (security review M5, M6)", () => {
     expect(after.rows.map((r) => r.application_id)).not.toContain(id);
   });
 
+  it("the Merchant Head can see the merchant-lead cases they endorsed", async () => {
+    const id = await createSubmittedCase({ initiator: "MERCHANT_OFFICER_LEAD", amountKobo: NAIRA(1_000_000) });
+    await act(id, "ENDORSE");
+    const head = await staffId("merchant.head@altbank.ng");
+    const access = await caseAccess(db, head, id);
+    expect(access.canView).toBe(true);
+    expect(access.capacities).toContain("CASE_OFFICER");
+    const approved = await processedRequests(db, head, { outcome: "approved" });
+    expect(approved.rows.map((r) => r.application_id)).toContain(id);
+  });
+
+  it("the Merchant Head can initiate a request", async () => {
+    const ctx = await ctxFor("merchant.head@altbank.ng");
+    const { id } = await createDraft(ctx, { initiatorRole: "MERCHANT_HEAD", applicantType: "INDIVIDUAL" });
+    const app = (await db.query("SELECT initiator_role FROM applications WHERE id = $1", [id])).rows[0];
+    expect(app.initiator_role).toBe("MERCHANT_HEAD");
+  });
+
   it("Booked Requests are limited to the regions a Reporting Admin is scoped to", async () => {
     const south = await createSubmittedCase({ initiator: "RM", amountKobo: NAIRA(1_000_000) });
     await driveToOffer(south);

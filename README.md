@@ -50,6 +50,7 @@ the same way once the worker sends them.
 | mo.chi | Merchant Officer **and** RM (demonstrates workspace switching) |
 | rbe.lagos / rbe.abuja | Regional Business Executive |
 | mo.lead | Merchant Officer Lead |
+| merchant.head | Merchant Head |
 | anm.lead.north / anm.lead.south | North / South ANM Lead |
 | co1 / co2 / co3 | Credit Officers 1–3 |
 | lead1 / lead2 | Credit Leads 1–2 |

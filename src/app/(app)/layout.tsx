@@ -18,7 +18,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const ws = session.activeRole as Role | null;
   const queueCount = Number((await db.query("SELECT count(*) AS n FROM tasks WHERE status = 'OPEN' AND assignee_id = $1", [session.staffId])).rows[0].n);
   const isInitiatorWs = isInitiatorRole(ws);
-  const canProcess = roles.some((r) => !isInitiatorRole(r) && !["SUPER_ADMIN", "REPORTING_ADMIN", "LEGAL_REVIEWER", "SHARIAH_REVIEWER"].includes(r));
+  const canProcess =
+    roles.some((r) => !isInitiatorRole(r) && !["SUPER_ADMIN", "REPORTING_ADMIN", "LEGAL_REVIEWER", "SHARIAH_REVIEWER"].includes(r)) ||
+    ws === "MERCHANT_OFFICER_LEAD" ||
+    ws === "MERCHANT_HEAD";
   const isAdmin = roles.includes("SUPER_ADMIN");
   const canReport = roles.includes("SUPER_ADMIN") || roles.includes("REPORTING_ADMIN");
   const oversight = roles.includes("SUPER_ADMIN") || roles.includes("DIVISIONAL_HEAD") || roles.includes("UNIT_HEAD");

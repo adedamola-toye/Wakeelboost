@@ -18,9 +18,9 @@ per case.
 DRAFT ──submit──▶ BUSINESS_ENDORSEMENT ──endorse──▶ FIRST_CREDIT_REVIEW ──approve──▶ SECOND_CREDIT_REVIEW
                     │ RM → selected RBE                │ R1 CO1 / R2 CO2 / R3 CO3      │ R1 CO2|CO3 (approve/reject/return)
                     │ MO → MO Lead                     │ gates: 3 credit reports,      │ R2 Lead1|Lead2|CO3 (proceed/reject)
-                    │ ANM → North/South ANM Lead       │ APR+DSR on current version,   │ R3 Lead1|Lead2 (proceed/reject)
-                    │                                  │ "Logged invoice" + dialog     ▼
-                    │                                  │                         UNIT_HEAD_REVIEW ─▶ DIVISIONAL_HEAD_REVIEW
+                    │ MO Lead → Merchant Head          │ APR+DSR on current version,   │ R3 Lead1|Lead2 (proceed/reject)
+                    │ Merchant Head → Divisional Head  │ "Logged invoice" + dialog     ▼
+                    │ ANM → North/South ANM Lead       │                         UNIT_HEAD_REVIEW ─▶ DIVISIONAL_HEAD_REVIEW
                     ▼ return                           ▼ return                        │ return ▼             │ approve
              INITIATOR_CORRECTION ◀────────────── (first reviewer)         CREDIT_CORRECTION (first reviewer) │
                     │ resubmit: non-material → stage that asked             │ resubmit → originating stage     │
@@ -39,7 +39,7 @@ Any approval stage ──reject (reason)──▶ REJECTED (initiator notified)
 
 | Stage | Assignee | Actions | Reason required |
 |---|---|---|---|
-| BUSINESS_ENDORSEMENT | RBE chosen by RM / MO Lead / regional ANM Lead | Endorse, Reject, Return | Reject, Return |
+| BUSINESS_ENDORSEMENT | RBE (RM), Merchant Officer Lead (MO), Merchant Head (MO Lead), Divisional Head (Merchant Head), or regional ANM Lead (ANM) | Endorse, Reject, Return | Reject, Return |
 | FIRST_CREDIT_REVIEW | CO1 / CO2 / CO3 by route | Approve, Reject, Return | Reject, Return |
 | SECOND_CREDIT_REVIEW | Random eligible (see table) | R1: Approve/Reject/Return; R2–3: Proceed/Reject | Reject, Return |
 | UNIT_HEAD_REVIEW, DIVISIONAL_HEAD_REVIEW | Unit Head, Divisional Head | Approve, Reject, Return | Reject, Return |

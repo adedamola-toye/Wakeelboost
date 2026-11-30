@@ -4,6 +4,7 @@ export const ROLES = [
   "MERCHANT_OFFICER",
   "RBE",
   "MERCHANT_OFFICER_LEAD",
+  "MERCHANT_HEAD",
   "ANM_LEAD_NORTH",
   "ANM_LEAD_SOUTH",
   "CREDIT_OFFICER_1",
@@ -23,7 +24,7 @@ export const ROLES = [
 ] as const;
 export type Role = (typeof ROLES)[number];
 
-export const INITIATOR_ROLES = ["RM", "ANM", "MERCHANT_OFFICER"] as const;
+export const INITIATOR_ROLES = ["RM", "ANM", "MERCHANT_OFFICER", "MERCHANT_OFFICER_LEAD", "MERCHANT_HEAD"] as const;
 export type InitiatorRole = (typeof INITIATOR_ROLES)[number];
 
 export const ROLE_LABELS: Record<Role, string> = {
@@ -32,6 +33,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   MERCHANT_OFFICER: "Merchant Officer",
   RBE: "Regional Business Executive",
   MERCHANT_OFFICER_LEAD: "Merchant Officer Lead",
+  MERCHANT_HEAD: "Merchant Head",
   ANM_LEAD_NORTH: "North ANM Lead",
   ANM_LEAD_SOUTH: "South ANM Lead",
   CREDIT_OFFICER_1: "Credit Officer 1",
@@ -49,6 +51,27 @@ export const ROLE_LABELS: Record<Role, string> = {
   SHARIAH_REVIEWER: "Shariah Compliance (closure recipient)",
   PRODUCT_MANAGER: "Product Manager",
 };
+
+/** Title printed for the initiator on the Murabaha letter. */
+export function initiatorTitle(role: string): string {
+  return ROLE_LABELS[role as Role] ?? role;
+}
+
+/** Title of the business endorser for a request raised by the given initiator role. */
+export function businessEndorserTitle(initiatorRole: string): string {
+  switch (initiatorRole) {
+    case "RM":
+      return ROLE_LABELS.RBE;
+    case "MERCHANT_OFFICER":
+      return ROLE_LABELS.MERCHANT_OFFICER_LEAD;
+    case "MERCHANT_OFFICER_LEAD":
+      return ROLE_LABELS.MERCHANT_HEAD;
+    case "MERCHANT_HEAD":
+      return ROLE_LABELS.DIVISIONAL_HEAD;
+    default:
+      return "ANM Lead";
+  }
+}
 
 /** Positions that may be held by at most one active person at a time. */
 export const SINGLE_HOLDER_ROLES: readonly Role[] = ["CREDIT_LEAD_1", "CREDIT_LEAD_2", "ANM_LEAD_NORTH", "ANM_LEAD_SOUTH"];
