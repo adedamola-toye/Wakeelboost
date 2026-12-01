@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireSuperAdmin } from "../guard";
 import { db } from "@/server/db";
 import { eligibleForTask } from "@/server/domain/admin";
+import { isCreditReviewStage } from "@/server/domain/assignment";
 import { STAGE_LABELS, type Stage } from "@/server/domain/stages";
 import { ROLE_LABELS, type Role } from "@/server/domain/roles";
 import { formatDuration, formatLagos } from "@/server/time";
@@ -37,7 +38,9 @@ export default async function Exceptions({ searchParams }: { searchParams: Promi
             <h2><span className="mono">{t.ref}</span> · {t.customer_name}</h2>
             <span className="badge badge-red">Waiting {formatDuration(Date.now() - new Date(t.entered_at).getTime())}</span>
           </div>
-          <p className="small">{STAGE_LABELS[t.stage as Stage]} · requires {ROLE_LABELS[t.assignee_role as Role] ?? t.assignee_role} · since {formatLagos(t.entered_at)}</p>
+          <p className="small">
+            {STAGE_LABELS[t.stage as Stage]} · {isCreditReviewStage(t.stage as Stage) ? "any active credit reviewer (CO1–3 or Credit Lead)" : `requires ${ROLE_LABELS[t.assignee_role as Role] ?? t.assignee_role}`} · since {formatLagos(t.entered_at)}
+          </p>
           <AssignForm taskId={t.id} eligible={eligible.map((e) => ({ value: e.staff_id, label: `${e.full_name} (${ROLE_LABELS[e.role]})` }))} />
         </div>
       ))}
@@ -53,6 +56,11 @@ export default async function Exceptions({ searchParams }: { searchParams: Promi
             <p className="small" style={{ margin: 0 }}>
               <Link href={`/admin/audit?ref=${lookup.ref}`}>{lookup.ref}</Link> · {STAGE_LABELS[lookup.stage as Stage]} · currently {lookup.assignee_name ?? "unassigned"}
             </p>
+            {isCreditReviewStage(lookup.stage as Stage) && (
+              <p className="small muted" style={{ margin: 0 }}>
+                Credit-review stages can be handed to any active credit reviewer (CO1–3 or Credit Lead). Separation of duties still applies.
+              </p>
+            )}
             <AssignForm taskId={lookup.id} eligible={lookupEligible.filter((e) => e.staff_id !== lookup.assignee_id).map((e) => ({ value: e.staff_id, label: `${e.full_name} (${ROLE_LABELS[e.role]})` }))} />
           </div>
         )}

@@ -186,6 +186,65 @@ describe("random assignment eligibility and separation of duties", () => {
     expect((await openTaskOf(id)).stage).toBe("DIVISIONAL_HEAD_REVIEW");
   });
 
+  it("a Super Admin can hand a first credit review to any credit officer and the second reviewer excludes them", async () => {
+    const id = await createSubmittedCase({ initiator: "RM", amountKobo: NAIRA(1_000) });
+    await act(id, "ENDORSE");
+    const t = await openTaskOf(id);
+    expect(t.stage).toBe("FIRST_CREDIT_REVIEW");
+    expect(t.email).toBe("co1@altbank.ng");
+
+    const admin = await ctxFor("superadmin@altbank.ng");
+    const co2 = await staffId("co2@altbank.ng");
+    // Route 1's first-review panel is CO1, but a manual handover may go to any active credit reviewer.
+    expect((await eligibleForTask(t.id)).map((e) => e.email)).toEqual(expect.arrayContaining(["co1@altbank.ng", "co2@altbank.ng", "co3@altbank.ng"]));
+
+    await adminAssignTask(admin, t.id, co2, "CO1 is unavailable");
+    const moved = await openTaskOf(id);
+    expect(moved.assignee_id).toBe(co2);
+    expect(moved.assignee_role).toBe("CREDIT_OFFICER_2");
+    expect((await appRow(id)).first_reviewer_id).toBe(co2);
+
+    await approveFirstReview(id);
+    const second = await openTaskOf(id);
+    expect(second.stage).toBe("SECOND_CREDIT_REVIEW");
+    expect(second.assignee_id).not.toBe(co2);
+  });
+
+  it("a Super Admin can hand a second credit review to another credit officer", async () => {
+    const id = await createSubmittedCase({ initiator: "RM", amountKobo: NAIRA(1_000) });
+    await act(id, "ENDORSE");
+    await approveFirstReview(id);
+    const t = await openTaskOf(id);
+    expect(t.stage).toBe("SECOND_CREDIT_REVIEW");
+    expect(["co2@altbank.ng", "co3@altbank.ng"]).toContain(t.email);
+
+    const admin = await ctxFor("superadmin@altbank.ng");
+    const target = t.email === "co2@altbank.ng" ? "co3@altbank.ng" : "co2@altbank.ng";
+    const targetId = await staffId(target);
+    await adminAssignTask(admin, t.id, targetId, "Rebalancing credit reviews");
+
+    expect((await openTaskOf(id)).email).toBe(target);
+    expect((await appRow(id)).second_reviewer_id).toBe(targetId);
+  });
+
+  it("keeps a manually handed-over first reviewer when the second reviewer returns the case for correction", async () => {
+    const id = await createSubmittedCase({ initiator: "RM", amountKobo: NAIRA(1_000) });
+    await act(id, "ENDORSE");
+    const t = await openTaskOf(id);
+    const admin = await ctxFor("superadmin@altbank.ng");
+    const co2 = await staffId("co2@altbank.ng");
+    await adminAssignTask(admin, t.id, co2, "CO1 is unavailable");
+
+    await approveFirstReview(id);
+    const second = await openTaskOf(id);
+    const secondCtx = await ctxFor(second.email!);
+    await performTaskAction(secondCtx, { taskId: second.id, action: "RETURN", reason: "Needs another bank statement", idempotencyKey: key() });
+
+    const correction = await openTaskOf(id);
+    expect(correction.stage).toBe("CREDIT_CORRECTION");
+    expect(correction.assignee_id).toBe(co2);
+  });
+
   it("initiator cannot be assigned as an approver of their own case", async () => {
     const admin = await ctxFor("superadmin@altbank.ng");
     // RM also holds RBE; their own request must not be endorsed by themselves.

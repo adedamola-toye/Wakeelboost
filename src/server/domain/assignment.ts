@@ -4,7 +4,7 @@ import { audit } from "../audit";
 import { securePick } from "../crypto";
 import { enqueueEmail } from "../notify/outbox";
 import { assignmentEmail, simpleEmail } from "../notify/templates";
-import { zoneForRegion, type Role } from "./roles";
+import { CREDIT_REVIEWER_ROLES, zoneForRegion, type Role } from "./roles";
 import { REQUIRED_ACTION, STAGE_LABELS, type Stage } from "./stages";
 import { getRoute } from "./routing";
 import { latestAssessment, type AssessmentRow } from "./assessment";
@@ -171,6 +171,30 @@ export async function assignmentSpec(tx: Tx, app: AppRow, stage: Stage): Promise
   }
 }
 
+const CREDIT_REVIEW_STAGES: readonly Stage[] = ["FIRST_CREDIT_REVIEW", "SECOND_CREDIT_REVIEW", "CREDIT_CORRECTION"];
+
+export function isCreditReviewStage(stage: Stage): boolean {
+  return CREDIT_REVIEW_STAGES.includes(stage);
+}
+
+/**
+ * Spec for a manual Super Admin handover. Credit-review tasks can be handed to any active credit
+ * reviewer (CO1–3 or Credit Lead), even when that role is not the route's default reviewer for the
+ * stage. Automatic routing still follows the route table. Separation of duties still excludes the
+ * initiator, the endorser and the other credit reviewer.
+ */
+export async function manualAssignmentSpec(tx: Tx, app: AppRow, stage: Stage): Promise<AssignmentSpec> {
+  switch (stage) {
+    case "FIRST_CREDIT_REVIEW":
+    case "CREDIT_CORRECTION":
+      return { roles: [...CREDIT_REVIEWER_ROLES], exclude: [app.initiator_id, app.endorser_id, app.second_reviewer_id] };
+    case "SECOND_CREDIT_REVIEW":
+      return { roles: [...CREDIT_REVIEWER_ROLES], exclude: [app.initiator_id, app.endorser_id, app.first_reviewer_id] };
+    default:
+      return assignmentSpec(tx, app, stage);
+  }
+}
+
 export interface Chosen {
   staffId: string | null;
   role: Role;
@@ -206,6 +230,14 @@ export async function chooseAssignee(
   if (opts.preferred) {
     const p = pool.find((x) => x.staff_id === opts.preferred);
     if (p) return { staffId: p.staff_id, role: p.role, method: opts.random ? "RETAINED" : "ROUTED", pool };
+    // A credit reviewer who was manually handed a task may hold a role outside the route's default
+    // panel. Keep that assignment across corrections while they remain active and eligible.
+    if (isCreditReviewStage(stage)) {
+      const manualSpec = await manualAssignmentSpec(tx, app, stage);
+      const manualPool = await eligibleStaff(tx, manualSpec.roles, manualSpec.exclude);
+      const kept = manualPool.find((x) => x.staff_id === opts.preferred);
+      if (kept) return { staffId: kept.staff_id, role: kept.role, method: "RETAINED", pool: manualPool };
+    }
     if (opts.requirePreferred) return { staffId: null, role: fallbackRole, method: "NO_ELIGIBLE", pool };
   }
   if (pool.length === 0) return { staffId: null, role: fallbackRole, method: "NO_ELIGIBLE", pool };

@@ -55,7 +55,9 @@ Any approval stage ──reject (reason)──▶ REJECTED (initiator notified)
 
 **Separation of duties.** Credit and approval stages exclude the initiator, the endorser and anyone who
 already decided on the case. DO1 excludes the pack CO3; DO2 excludes DO1. Super Admins cannot assign
-tasks to themselves or edit their own roles. When nobody is eligible the task opens **unassigned**, the
+tasks to themselves or edit their own roles. A Super Admin may hand an open credit-review task to any
+active credit reviewer (CO1–3 or Credit Lead); separation of duties still applies, and automatic routing
+continues to follow the route table. When nobody is eligible the task opens **unassigned**, the
 Super Admin is emailed, and it appears under *Assignment exceptions*. Stages are never skipped.
 
 **Material fields** (fresh credit review): applicant type, names, registration number, amount, tenor,

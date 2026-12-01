@@ -1,4 +1,4 @@
-import { expandRegions } from "./roles";
+import { CREDIT_REVIEWER_ROLES, expandRegions } from "./roles";
 import type { Db } from "../db";
 import { db } from "../db";
 import type { Ctx } from "../context";
@@ -309,7 +309,7 @@ export async function getCase(ctx: Ctx, appId: string) {
 }
 
 /** Roles that review credit on a case; only they may see the full BVN, TIN and NIN. */
-export const CREDIT_REVIEWER_ROLES = ["CREDIT_OFFICER_1", "CREDIT_OFFICER_2", "CREDIT_OFFICER_3", "CREDIT_LEAD_1", "CREDIT_LEAD_2"] as const;
+export { CREDIT_REVIEWER_ROLES };
 
 /**
  * True when the staff member is a credit reviewer on this case: assigned a credit-review task on it

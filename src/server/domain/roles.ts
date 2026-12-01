@@ -73,6 +73,9 @@ export function businessEndorserTitle(initiatorRole: string): string {
   }
 }
 
+/** Roles that review credit on a case; any of them may hold a credit-review task after a manual handover. */
+export const CREDIT_REVIEWER_ROLES: readonly Role[] = ["CREDIT_OFFICER_1", "CREDIT_OFFICER_2", "CREDIT_OFFICER_3", "CREDIT_LEAD_1", "CREDIT_LEAD_2"];
+
 /** Positions that may be held by at most one active person at a time. */
 export const SINGLE_HOLDER_ROLES: readonly Role[] = ["CREDIT_LEAD_1", "CREDIT_LEAD_2", "ANM_LEAD_NORTH", "ANM_LEAD_SOUTH"];
 

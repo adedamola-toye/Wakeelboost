@@ -6,7 +6,7 @@ import { config } from "../config";
 import { DomainError, conflict, forbidden, gate, invalid, notFound } from "../errors";
 import { revokeAllSessions } from "../auth/session";
 import { holdsRole } from "./access";
-import { type AppRow, assignmentSpec, eligibleStaff, notifyAssignment } from "./assignment";
+import { type AppRow, eligibleStaff, manualAssignmentSpec, notifyAssignment } from "./assignment";
 import { REGION_REQUIRED_ROLES, SINGLE_HOLDER_ROLES, isRegion, isRole, type Role } from "./roles";
 import type { Stage } from "./stages";
 import { validateTemplate, DOCX_MIME } from "./offer";
@@ -155,13 +155,13 @@ async function unassignOpenTasks(tx: Tx, ctx: Ctx, staffId: string, role: string
   return tasks.length;
 }
 
-/** Eligible assignees for an open task, using the same rules as automatic routing. */
+/** Eligible assignees for an open task. Credit-review tasks accept any active credit reviewer. */
 export async function eligibleForTask(taskId: string) {
   return withTx(async (tx) => {
     const t = (await tx.query("SELECT * FROM tasks WHERE id = $1", [taskId])).rows[0];
     if (!t) throw notFound();
     const app = (await tx.query<AppRow>("SELECT * FROM applications WHERE id = $1", [t.application_id])).rows[0];
-    const spec = await assignmentSpec(tx, app, t.stage as Stage);
+    const spec = await manualAssignmentSpec(tx, app, t.stage as Stage);
     return eligibleStaff(tx, spec.roles, spec.exclude);
   });
 }
@@ -176,7 +176,7 @@ export async function adminAssignTask(ctx: Ctx, taskId: string, staffId: string,
     const app = (await tx.query<AppRow>("SELECT * FROM applications WHERE id = $1 FOR UPDATE", [t.application_id])).rows[0];
     const task = (await tx.query("SELECT * FROM tasks WHERE id = $1 FOR UPDATE", [taskId])).rows[0];
     if (task.status !== "OPEN") throw conflict("This task is no longer open.");
-    const spec = await assignmentSpec(tx, app, task.stage as Stage);
+    const spec = await manualAssignmentSpec(tx, app, task.stage as Stage);
     const pool = await eligibleStaff(tx, spec.roles, spec.exclude);
     const pick = pool.find((p) => p.staff_id === staffId);
     if (!pick) throw invalid("The selected officer is not eligible for this stage (role, status or separation of duties).");
