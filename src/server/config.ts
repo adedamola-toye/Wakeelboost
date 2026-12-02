@@ -34,8 +34,13 @@ export const config = {
   get isProduction() {
     return this.appEnv === "production";
   },
+  /**
+   * Public address used in email links. APP_URL wins; on Vercel, the production domain Vercel
+   * provides (VERCEL_PROJECT_PRODUCTION_URL) is used when APP_URL is not set.
+   */
   get appUrl() {
-    return str("APP_URL", "http://localhost:3000").replace(/\/$/, "");
+    const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+    return str("APP_URL", vercel ? `https://${vercel.replace(/^https?:\/\//, "")}` : "http://localhost:3000").replace(/\/$/, "");
   },
   get databaseUrl() {
     return str("DATABASE_URL");
@@ -241,7 +246,7 @@ export function assertProductionConfig(env: NodeJS.ProcessEnv = process.env): vo
   void config.storageKey;
   // Every queue email carries a link to the request; without the public address it would point at localhost.
   if (!/^https:\/\/[^/]+/.test(config.appUrl) || /\/\/(localhost|127\.0\.0\.1)\b/.test(config.appUrl)) {
-    throw new Error("APP_URL must be the public https address of WakeelBoost (for example https://wakeelboost.altbank.ng): it is used for the links in every email.");
+    throw new Error("APP_URL must be the public https address of WakeelBoost (for example https://wakeelboost.altbank.ng): it is used for the links in every email. On Vercel the production domain is used automatically when APP_URL is not set.");
   }
   if (config.trustedProxyHops < 1) throw new Error("TRUSTED_PROXY_HOPS must be at least 1 in production: serve WakeelBoost only behind the bank's reverse proxy.");
   void config.previousFieldKeys;

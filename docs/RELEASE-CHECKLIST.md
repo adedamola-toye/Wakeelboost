@@ -32,7 +32,7 @@ in the "WakeelBoost Security Review" document.
    | Setting | Value |
    | --- | --- |
    | `APP_ENV` | `production` (a production build without it refuses to start) |
-   | `APP_URL` | the public HTTPS address of WakeelBoost, used for the link in every queue email (production refuses to start without it, or with http/localhost) |
+   | `APP_URL` | the public HTTPS address of WakeelBoost, used for the link in every queue email (production refuses to start without it, or with http/localhost). On Vercel, the production domain Vercel provides is used when it is not set; set it anyway if staff use a custom domain |
    | `DATABASE_URL` | production PostgreSQL |
    | `FIELD_ENCRYPTION_KEY`, `APP_HMAC_KEY`, `STORAGE_ENCRYPTION_KEY` | three new random 32-byte keys (base64); the published development keys are refused |
    | `TRUSTED_PROXY_HOPS` | `1` or more: WakeelBoost only behind the bank's reverse proxy, with HTTPS |

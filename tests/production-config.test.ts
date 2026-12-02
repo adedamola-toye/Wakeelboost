@@ -4,7 +4,7 @@ import { assertProductionConfig, config } from "@/server/config";
 
 const saved = { ...process.env };
 afterEach(() => {
-  for (const k of ["APP_ENV", "FIELD_ENCRYPTION_KEY", "APP_HMAC_KEY", "STORAGE_ENCRYPTION_KEY", "TRUSTED_PROXY_HOPS", "COOKIE_SECURE", "MAIL_DRIVER", "RESEND_API_KEY", "STORAGE_DRIVER", "SHAREPOINT_TENANT_ID", "SHAREPOINT_CLIENT_ID", "SHAREPOINT_CLIENT_SECRET", "SHAREPOINT_SITE", "APP_URL"]) {
+  for (const k of ["APP_ENV", "FIELD_ENCRYPTION_KEY", "APP_HMAC_KEY", "STORAGE_ENCRYPTION_KEY", "TRUSTED_PROXY_HOPS", "COOKIE_SECURE", "MAIL_DRIVER", "RESEND_API_KEY", "STORAGE_DRIVER", "SHAREPOINT_TENANT_ID", "SHAREPOINT_CLIENT_ID", "SHAREPOINT_CLIENT_SECRET", "SHAREPOINT_SITE", "APP_URL", "VERCEL_PROJECT_PRODUCTION_URL"]) {
     if (saved[k] === undefined) delete process.env[k];
     else process.env[k] = saved[k];
   }
@@ -60,6 +60,14 @@ describe("production startup checks (security review H2)", () => {
     }
     process.env.APP_URL = "https://wakeelboost.altbank.ng/";
     expect(() => assertProductionConfig(env)).not.toThrow();
+    expect(config.appUrl).toBe("https://wakeelboost.altbank.ng");
+    // On Vercel without APP_URL, the production domain Vercel provides is used
+    delete process.env.APP_URL;
+    process.env.VERCEL_PROJECT_PRODUCTION_URL = "wakeelboost.vercel.app";
+    expect(() => assertProductionConfig(env)).not.toThrow();
+    expect(config.appUrl).toBe("https://wakeelboost.vercel.app");
+    process.env.APP_URL = "https://wakeelboost.altbank.ng";
+    expect(config.appUrl).toBe("https://wakeelboost.altbank.ng");
   });
 
   it("production refuses to start without working email (Resend key)", () => {
