@@ -11,11 +11,13 @@ import { PageHeader } from "@/components/PageHeader";
 import { MyPerformance } from "@/components/MyPerformance";
 import { StageChip, WaitChip } from "@/components/Status";
 import { ArrowRight, Inbox, Search } from "lucide-react";
+import { bulkApprovalCandidates } from "@/server/domain/bulk-approval";
+import { BulkApprove } from "./BulkApprove";
 
 export const metadata = { title: "My Action Queue" };
 
 export default async function QueuePage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const { session } = await requireUser();
+  const { session, roles: myRoles } = await requireUser();
   const workspace = (session.activeRole ?? null) as Role | null;
   const sp = await searchParams;
   const q = await actionQueue(db, session.staffId, {
@@ -31,6 +33,9 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
   const stages = [...new Set(q.facets.map((f) => f.stage))];
   const roles = [...new Set(q.facets.map((f) => f.assignee_role))];
   const filtered = q.total !== q.allTotal;
+  const bulk = await bulkApprovalCandidates(db, session.staffId);
+  const headRoles = myRoles.filter((r) => r === "UNIT_HEAD" || r === "DIVISIONAL_HEAD");
+  const bulkRoles = [...new Set((bulk.length ? bulk.map((b) => b.assignee_role) : headRoles).map((r) => ROLE_LABELS[r as Role] ?? r))].join(" and ");
   return (
     <>
       <PageHeader
@@ -44,6 +49,25 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
         }
       />
       <MyPerformance staffId={session.staffId} workspace={workspace} />
+      {(bulk.length > 0 || headRoles.length > 0) && (
+        <BulkApprove
+          roleLabel={bulkRoles}
+          rows={bulk.map((b) => {
+            const waited = now - new Date(b.assigned_at).getTime();
+            return {
+              taskId: b.task_id,
+              applicationId: b.application_id,
+              lockVersion: b.lock_version,
+              ref: b.ref,
+              customer: b.customer_name ?? "",
+              amountKobo: Number(b.requested_amount_kobo ?? 0),
+              amountLabel: formatKobo(b.requested_amount_kobo),
+              stageLabel: STAGE_LABELS[b.stage],
+              waiting: formatDuration(waited),
+            };
+          })}
+        />
+      )}
       <form className="filters" method="get" role="search" aria-label="Filter queue">
         <div className="field">
           <label htmlFor="q">Search</label>

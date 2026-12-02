@@ -4,7 +4,7 @@ import { assertProductionConfig, config } from "@/server/config";
 
 const saved = { ...process.env };
 afterEach(() => {
-  for (const k of ["APP_ENV", "FIELD_ENCRYPTION_KEY", "APP_HMAC_KEY", "STORAGE_ENCRYPTION_KEY", "TRUSTED_PROXY_HOPS", "COOKIE_SECURE", "MAIL_DRIVER", "RESEND_API_KEY", "STORAGE_DRIVER", "SHAREPOINT_TENANT_ID", "SHAREPOINT_CLIENT_ID", "SHAREPOINT_CLIENT_SECRET", "SHAREPOINT_SITE"]) {
+  for (const k of ["APP_ENV", "FIELD_ENCRYPTION_KEY", "APP_HMAC_KEY", "STORAGE_ENCRYPTION_KEY", "TRUSTED_PROXY_HOPS", "COOKIE_SECURE", "MAIL_DRIVER", "RESEND_API_KEY", "STORAGE_DRIVER", "SHAREPOINT_TENANT_ID", "SHAREPOINT_CLIENT_ID", "SHAREPOINT_CLIENT_SECRET", "SHAREPOINT_SITE", "APP_URL"]) {
     if (saved[k] === undefined) delete process.env[k];
     else process.env[k] = saved[k];
   }
@@ -13,6 +13,7 @@ const realKeys = () => {
   process.env.FIELD_ENCRYPTION_KEY = randomBytes(32).toString("base64");
   process.env.APP_HMAC_KEY = randomBytes(32).toString("base64");
   process.env.STORAGE_ENCRYPTION_KEY = randomBytes(32).toString("base64");
+  process.env.APP_URL = "https://wakeelboost.altbank.ng";
   // Production document store: the bank's SharePoint library
   process.env.STORAGE_DRIVER = "sharepoint";
   process.env.SHAREPOINT_TENANT_ID = "tenant-1";
@@ -43,6 +44,22 @@ describe("production startup checks (security review H2)", () => {
     process.env.MAIL_DRIVER = "resend";
     process.env.RESEND_API_KEY = "re_test_placeholder";
     expect(() => assertProductionConfig({ NODE_ENV: "production", APP_ENV: "production" } as NodeJS.ProcessEnv)).not.toThrow();
+  });
+
+  it("production refuses to start without the public https address used for email links", () => {
+    process.env.APP_ENV = "production";
+    realKeys();
+    process.env.TRUSTED_PROXY_HOPS = "1";
+    process.env.MAIL_DRIVER = "resend";
+    process.env.RESEND_API_KEY = "re_test_placeholder";
+    const env = { NODE_ENV: "production", APP_ENV: "production" } as NodeJS.ProcessEnv;
+    for (const bad of [undefined, "http://wakeelboost.altbank.ng", "https://localhost:3000"]) {
+      if (bad === undefined) delete process.env.APP_URL;
+      else process.env.APP_URL = bad;
+      expect(() => assertProductionConfig(env)).toThrow(/APP_URL/);
+    }
+    process.env.APP_URL = "https://wakeelboost.altbank.ng/";
+    expect(() => assertProductionConfig(env)).not.toThrow();
   });
 
   it("production refuses to start without working email (Resend key)", () => {

@@ -239,6 +239,10 @@ export function assertProductionConfig(env: NodeJS.ProcessEnv = process.env): vo
   void config.fieldKey;
   void config.hmacKey;
   void config.storageKey;
+  // Every queue email carries a link to the request; without the public address it would point at localhost.
+  if (!/^https:\/\/[^/]+/.test(config.appUrl) || /\/\/(localhost|127\.0\.0\.1)\b/.test(config.appUrl)) {
+    throw new Error("APP_URL must be the public https address of WakeelBoost (for example https://wakeelboost.altbank.ng): it is used for the links in every email.");
+  }
   if (config.trustedProxyHops < 1) throw new Error("TRUSTED_PROXY_HOPS must be at least 1 in production: serve WakeelBoost only behind the bank's reverse proxy.");
   void config.previousFieldKeys;
   void config.previousStorageKeys;

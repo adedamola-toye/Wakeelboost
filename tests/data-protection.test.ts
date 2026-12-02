@@ -15,7 +15,7 @@ beforeEach(async () => {
   await resetDb();
 });
 afterEach(() => {
-  for (const k of ["FIELD_ENCRYPTION_KEY", "FIELD_ENCRYPTION_KEYS_PREVIOUS", "APP_ENV", "STORAGE_DRIVER", "S3_SERVER_SIDE_ENCRYPTION", "TRUSTED_PROXY_HOPS", "APP_HMAC_KEY", "STORAGE_ENCRYPTION_KEY", "MAIL_DRIVER", "RESEND_API_KEY", "RETENTION_PURGE_ENABLED"]) {
+  for (const k of ["FIELD_ENCRYPTION_KEY", "FIELD_ENCRYPTION_KEYS_PREVIOUS", "APP_ENV", "STORAGE_DRIVER", "S3_SERVER_SIDE_ENCRYPTION", "TRUSTED_PROXY_HOPS", "APP_HMAC_KEY", "STORAGE_ENCRYPTION_KEY", "MAIL_DRIVER", "RESEND_API_KEY", "RETENTION_PURGE_ENABLED", "APP_URL"]) {
     if (saved[k] === undefined) delete process.env[k];
     else process.env[k] = saved[k];
   }
@@ -67,6 +67,7 @@ describe("data protection (security review M9-M12)", () => {
 
   it("M10: production refuses unencrypted S3 storage", () => {
     process.env.APP_ENV = "production";
+    process.env.APP_URL = "https://wakeelboost.altbank.ng";
     for (const k of ["FIELD_ENCRYPTION_KEY", "APP_HMAC_KEY", "STORAGE_ENCRYPTION_KEY"]) process.env[k] = randomBytes(32).toString("base64");
     process.env.TRUSTED_PROXY_HOPS = "1";
     process.env.MAIL_DRIVER = "resend";

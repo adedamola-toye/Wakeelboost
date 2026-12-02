@@ -53,6 +53,22 @@ Any approval stage ──reject (reason)──▶ REJECTED (initiator notified)
 | COMPLETION | CO3 | Complete Process | — |
 | VENDOR_CONFIRMATION | Initiator | Forward the customer file to Legal and Shariah, then confirm the sale is completed (customer has signed the Murabaha sale contract) and end the process; no CAD confirmation needed | Signed sale contract (Individual, Enterprise). Automatic reminder email to the initiator every 2 days while waiting, copying their line manager (business endorser) after a week; listed in the weekly summary |
 
+**Bulk approval (Unit Head, Divisional Head).** My Action Queue shows a "Bulk approval" panel listing
+every Unit Head / Divisional Head approval waiting for the officer (up to 100), all ticked by default.
+The officer unticks any to leave out, confirms they reviewed the selection (the confirmation shows
+the count and total amount) and approves. Each request goes through the normal approval one by one,
+with the same checks, decision record (reason "Bulk approval from the action queue"), audit entry,
+next assignment and email; a request that changed after the queue was shown, or is no longer theirs,
+is skipped and listed, never approved. A `BULK_APPROVAL` audit entry summarises the batch. To return
+or reject a request, open it.
+
+**Queue emails.** Whenever a task lands in someone's queue (new step, return, correction, Super Admin
+reassignment) they are emailed the request ID, customer, amount, required action and a direct link
+to it. Emails are sent as soon as the action that queued them has finished (also on serverless
+hosting, where no worker may be running); the worker retries any that fail and still sends the
+scheduled reminders and reports. The link uses `APP_URL`, which production now requires to be the
+public https address.
+
 **Separation of duties.** Credit and approval stages exclude the initiator, the endorser and anyone who
 already decided on the case. DO1 excludes the pack CO3; DO2 excludes DO1. Super Admins cannot assign
 tasks to themselves or edit their own roles. A Super Admin may hand an open credit-review task to any
