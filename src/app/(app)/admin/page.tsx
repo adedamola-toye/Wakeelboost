@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { BookUser, Percent, CalendarClock, FileText, History, Mail, Route, Users, UsersRound, ShieldCheck } from "lucide-react";
+import { BookUser, HardDrive, Percent, CalendarClock, FileText, History, Mail, Route, Users, UsersRound, ShieldCheck } from "lucide-react";
 import { requireSuperAdmin } from "./guard";
 import { db } from "@/server/db";
 import { PageHeader } from "@/components/PageHeader";
 import { formatLagos } from "@/server/time";
+import { mirrorStatus } from "@/server/storage/mirror";
 
 export const metadata = { title: "Administration" };
 
@@ -16,6 +17,7 @@ export default async function AdminHome() {
     n("SELECT count(*) AS n FROM notification_outbox WHERE status IN ('FAILED','DEAD')"),
     n("SELECT count(*) AS n FROM recipient_group_members"),
   ]);
+  const mirror = await mirrorStatus();
   const tpl = (await db.query("SELECT name, version, production_approved FROM offer_templates WHERE status = 'ACTIVE' AND doc_type = 'OFFER_LETTER'")).rows[0];
   const recent = (
     await db.query(
@@ -34,6 +36,17 @@ export default async function AdminHome() {
     { href: "/admin/credit-check", icon: ShieldCheck, title: "Credit check (SeedFi)", body: "SeedFi connection status, recent enquiries and the rules that refer adverse results to the Product Manager." },
     { href: "/admin/schedules", icon: CalendarClock, title: "Scheduled emails", body: "Weekly initiator digest and monthly leads summary." },
     { href: "/admin/outbox", icon: Mail, title: "Email delivery", body: dead ? `${dead} message(s) failed or awaiting retry.` : "All recent messages delivered or queued." },
+    {
+      href: "/admin/storage",
+      icon: HardDrive,
+      title: "Document copies",
+      body:
+        mirror.target === "none"
+          ? "No second copy of documents is configured."
+          : !mirror.active
+            ? "Documents are NOT being copied: settings incomplete."
+            : `${mirror.copied} of ${mirror.total} copied${mirror.failing ? `; ${mirror.failing} failing` : ""}${mirror.waiting ? `; ${mirror.waiting} waiting` : ""}.`,
+    },
     { href: "/admin/audit", icon: History, title: "Audit trail", body: "System-wide, per-request and per-customer audit with IP and device." },
   ];
   return (

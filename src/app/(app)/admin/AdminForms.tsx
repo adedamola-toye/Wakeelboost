@@ -153,6 +153,14 @@ export function RetryButton({ id }: { id: string }) {
   );
 }
 
+export function MirrorSyncButton() {
+  return (
+    <ActionForm action={A.mirrorSyncAction} className="row">
+      <SubmitButton className="btn btn-sm">Copy now</SubmitButton>
+    </ActionForm>
+  );
+}
+
 export function UploadTemplateForm() {
   return (
     <ActionForm action={A.uploadTemplateAction} resetOnSuccess encType="multipart/form-data">

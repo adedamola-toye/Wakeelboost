@@ -97,7 +97,22 @@ export const config = {
   get storageDriver() {
     return str("STORAGE_DRIVER", "local") as "local" | "s3" | "sharepoint";
   },
-  /** SharePoint document library (STORAGE_DRIVER=sharepoint). The client secret lives only in the deployment settings. */
+  /**
+   * Optional second copy of every clean document (STORAGE_MIRROR=sharepoint with STORAGE_DRIVER=s3):
+   * the app reads and writes the main store; the copy is written after each change and retried.
+   */
+  get storageMirror() {
+    const m = str("STORAGE_MIRROR", "none").toLowerCase();
+    return (m === "sharepoint" || m === "s3" ? m : "none") as "none" | "s3" | "sharepoint";
+  },
+  /** What is missing for SharePoint (as main store or as the copy); empty when it is fully set. */
+  get sharepointMissing() {
+    const sp = this.sharepoint;
+    const missing = ["SHAREPOINT_TENANT_ID", "SHAREPOINT_CLIENT_ID", "SHAREPOINT_CLIENT_SECRET"].filter((k, i) => ![sp.tenantId, sp.clientId, sp.clientSecret][i]);
+    if (!sp.site && !sp.driveId) missing.push("SHAREPOINT_SITE (or SHAREPOINT_DRIVE_ID)");
+    return missing;
+  },
+  /** SharePoint document library (STORAGE_DRIVER=sharepoint or STORAGE_MIRROR=sharepoint). The client secret lives only in the deployment settings. */
   get sharepoint() {
     return {
       tenantId: str("SHAREPOINT_TENANT_ID", ""),
@@ -253,10 +268,14 @@ export function assertProductionConfig(env: NodeJS.ProcessEnv = process.env): vo
   void config.previousStorageKeys;
   if (config.storageDriver === "sharepoint") {
     const sp = config.sharepoint;
-    const missing = ["SHAREPOINT_TENANT_ID", "SHAREPOINT_CLIENT_ID", "SHAREPOINT_CLIENT_SECRET"].filter((k, i) => ![sp.tenantId, sp.clientId, sp.clientSecret][i]);
-    if (!sp.site && !sp.driveId) missing.push("SHAREPOINT_SITE (or SHAREPOINT_DRIVE_ID)");
+    const missing = config.sharepointMissing;
     if (missing.length) throw new Error(`STORAGE_DRIVER=sharepoint needs ${missing.join(", ")}.`);
     if (isPersonalOneDrive(sp.site)) console.warn("[config] WARNING: documents are stored in a personal OneDrive (trial only). Move them to a SharePoint team site before relying on it: a personal OneDrive is deleted when its owner's account is removed.");
+  }
+  // The SharePoint copy is a second copy: a gap in its settings is reported, never a reason to stop the app.
+  if (config.storageMirror !== "none") {
+    if (config.storageMirror === config.storageDriver) console.warn(`[config] WARNING: STORAGE_MIRROR=${config.storageMirror} is the same as STORAGE_DRIVER; no second copy is made.`);
+    else if (config.storageMirror === "sharepoint" && config.sharepointMissing.length) console.error(`[config] WARNING: STORAGE_MIRROR=sharepoint needs ${config.sharepointMissing.join(", ")}; documents are NOT being copied to SharePoint.`);
   }
   if (config.storageDriver === "local") throw new Error("Local file storage cannot be used in production: set STORAGE_DRIVER=sharepoint (or s3).");
   // Documents at rest must be encrypted (security review M10).

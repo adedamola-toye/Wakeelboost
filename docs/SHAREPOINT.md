@@ -9,6 +9,35 @@ Bank decisions (17 Nov 2026): SharePoint is the main document store, and files a
 SharePoint files, so authorised records/audit staff can open them in SharePoint. Microsoft encrypts
 them at rest.
 
+## Second copy in SharePoint, S3 as the main store (Dec 2026)
+
+Bank decision (Dec 2026): documents stay in the **S3 bucket** (the store the app reads and writes)
+and a **second copy of every clean document** is kept in SharePoint, under the same readable path.
+
+| Setting | Value |
+| --- | --- |
+| `STORAGE_DRIVER` | `s3` (unchanged) |
+| `STORAGE_MIRROR` | `sharepoint` |
+| `SHAREPOINT_TENANT_ID`, `SHAREPOINT_CLIENT_ID`, `SHAREPOINT_CLIENT_SECRET`, `SHAREPOINT_SITE` (and optionally `SHAREPOINT_LIBRARY`, `SHAREPOINT_ROOT_FOLDER`) | as below; the secret only in the deployment secret store |
+
+- **When files are copied.** Right after each upload passes the virus scan, each generated letter,
+  agreement or archive, and each signed copy; the worker also catches up every few minutes. Files in
+  quarantine or rejected by the scan are never copied.
+- **Failures never block work.** If SharePoint is unreachable or refuses a file, the upload still
+  succeeds in S3; the copy is retried (1, 2, 4 ... minutes, up to every 6 hours) and the error is shown
+  in **Admin → Document copies**, which also has a "Copy now" button.
+- **Deletions.** When the retention purge deletes a document from S3, its SharePoint copy is deleted
+  too. Superseded versions are kept in both, as in S3.
+- **Existing documents.** After turning the copy on, run `npm run storage:mirror` once to copy the
+  documents that existed before (`npm run storage:mirror -- --status` shows progress). Safe to re-run.
+- **Check the connection first** with `npm run storage:check-sharepoint`.
+- Incomplete SharePoint settings never stop the app: it starts, logs a warning and Admin → Document
+  copies shows "Documents are NOT being copied".
+
+The registration below is done once by anyone with the Entra ID rights to register an app and grant
+admin consent (Application Administrator or Global Administrator), plus a SharePoint administrator
+for step 4 (the grant script). It does not need to be IT if you hold those rights yourself.
+
 ## What the Microsoft 365 administrator sets up
 
 1. **Site and library.** Create a SharePoint site for WakeelBoost (for example

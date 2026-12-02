@@ -2,6 +2,8 @@
 import { redirect } from "next/navigation";
 import { requireUser } from "../../_lib/auth";
 import { toActionError, type ActionState } from "../../_lib/action";
+import { db } from "@/server/db";
+import { syncMirror } from "@/server/storage/mirror";
 import {
   activateTemplate,
   approveTemplate,
@@ -82,6 +84,14 @@ export const retryOutboxAction = async (_p: ActionState, fd: FormData) =>
     await retryOutbox(s(f, "outboxId"));
     await auditOutsideTx(ctx, { action: "EMAIL_RETRY_REQUESTED", actorRole: "SUPER_ADMIN", details: { outboxId: s(f, "outboxId") } });
   }, "Message re-queued.");
+export const mirrorSyncAction = async (_p: ActionState, fd: FormData) =>
+  run(fd, async (_f, ctx) => {
+    if (!(await isSuperAdmin(ctx.actor!.staffId))) throw new Error("forbidden");
+    // Failed copies are retried now rather than at their next scheduled attempt.
+    await db.query("UPDATE documents SET mirror_next_at = NULL WHERE mirror_error IS NOT NULL");
+    const r = await syncMirror(new Date(), 50);
+    await auditOutsideTx(ctx, { action: "DOCUMENT_MIRROR_SYNC_REQUESTED", actorRole: "SUPER_ADMIN", details: { ...r } });
+  }, "Copy run finished. The figures below are up to date.");
 export async function uploadTemplateAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   const { ctx } = await requireUser();
   const file = fd.get("file");
