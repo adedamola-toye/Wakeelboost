@@ -10,7 +10,6 @@ import { objectStore } from "../storage";
 import { documentScanner, sniffAllowedType, ALLOWED_EXTENSIONS, type ScanResult } from "../storage/scanner";
 import { caseAccess } from "./access";
 import type { Stage } from "./stages";
-import { kickMirror } from "../storage/mirror";
 
 export interface DocCategory {
   code: string;
@@ -299,9 +298,7 @@ export async function storeGeneratedDocument(
 ) {
   const key = await documentStorageKey(tx, p.appId, p.category, p.filename, randomUUID());
   await objectStore().put(key, p.data, p.mime);
-  const row = await insertDocumentRow(tx, ctx, { ...p, storageKey: key, status: "CLEAN", generated: true });
-  kickMirror();
-  return row;
+  return insertDocumentRow(tx, ctx, { ...p, storageKey: key, status: "CLEAN", generated: true });
 }
 
 /** Scan a quarantined document; clean files move out of quarantine, infected ones are rejected. */
@@ -338,7 +335,6 @@ export async function scanDocument(ctx: Ctx, docId: string): Promise<string> {
     const key = await documentStorageKey(db, doc.application_id, doc.category, doc.filename, doc.id, doc.version_no);
     await objectStore().move(doc.storage_key, key);
     await db.query("UPDATE documents SET scan_status = 'CLEAN', scan_detail = $2, storage_key = $3 WHERE id = $1", [doc.id, res.detail, key]);
-    kickMirror();
   } else {
     await objectStore().delete(doc.storage_key);
     await withTx(async (tx) => {

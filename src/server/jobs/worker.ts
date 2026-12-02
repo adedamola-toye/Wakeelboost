@@ -9,7 +9,6 @@ import { objectStore } from "../storage";
 import { scanDocument } from "../domain/documents";
 import { processOutbox } from "./outbox";
 import { runMonthlyReport, runSaleCompletionReminders, runWeeklyDigest } from "./schedules";
-import { syncMirror } from "../storage/mirror";
 
 /** Retry scans for files left in quarantine (e.g. scanner unavailable at upload time). */
 export async function rescanQuarantined(now = new Date()) {
@@ -64,6 +63,5 @@ export async function workerTick(now = new Date()) {
   results.monthly = await runMonthlyReport(now);
   await rescanQuarantined(now);
   results.retention = await retentionSweep(now);
-  results.mirror = await syncMirror(now, 100);
   return results;
 }

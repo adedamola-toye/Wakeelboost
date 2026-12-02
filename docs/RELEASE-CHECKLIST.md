@@ -37,7 +37,6 @@ in the "WakeelBoost Security Review" document.
    | `FIELD_ENCRYPTION_KEY`, `APP_HMAC_KEY`, `STORAGE_ENCRYPTION_KEY` | three new random 32-byte keys (base64); the published development keys are refused |
    | `TRUSTED_PROXY_HOPS` | `1` or more: WakeelBoost only behind the bank's reverse proxy, with HTTPS |
    | `STORAGE_DRIVER=s3`, `S3_BUCKET`, `S3_REGION`, `S3_SERVER_SIDE_ENCRYPTION=aws:kms`, `S3_KMS_KEY_ID` | from AWS; credentials via the IAM role or the secret store |
-   | `STORAGE_MIRROR=sharepoint` + `SHAREPOINT_*` | optional second copy of every document in SharePoint (docs/SHAREPOINT.md); then run `npm run storage:mirror` once |
    | `MAIL_DRIVER=resend`, `RESEND_API_KEY`, `MAIL_FROM` | Resend (bank decision); verified sending domain |
    | `SCANNER_DRIVER=clamd`, `CLAMD_HOST`, `CLAMD_PORT` | malware scanning (the development scanner is refused) |
    | `SEEDFI_BASE_URL`, `SEEDFI_API_KEY` | only when SeedFi goes live; until then the check is skipped |
