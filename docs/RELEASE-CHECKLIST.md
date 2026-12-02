@@ -44,6 +44,13 @@ in the "WakeelBoost Security Review" document.
 
 4. **Hosts:** LibreOffice on the app and worker hosts (PDF letters); at least one worker
    (`npm run worker`): it sends email, retries letters and archives, sends reminders and runs retention.
+   **On Vercel** there is no long-running worker: `vercel.json` schedules `/api/cron/worker` once a day
+   at 07:00 UTC (08:00 Lagos; on the Hobby plan Vercel runs it some time within that hour). Set
+   `CRON_SECRET` (a long random value) in the Vercel project's environment variables: Vercel sends it
+   with each scheduled call, and the route refuses every call until it is set. On the Pro plan the
+   schedule can be raised (for example `*/15 * * * *`) so retries and reminders go out sooner.
+   Malware rescans need a reachable clamd: with `SCANNER_DRIVER=defer` on Vercel, keep a worker with
+   clamd elsewhere, or uploads stay in quarantine.
 
 ## Deploying
 

@@ -66,7 +66,8 @@ or reject a request, open it.
 reassignment) they are emailed the request ID, customer, amount, required action and a direct link
 to it. Emails are sent as soon as the action that queued them has finished (also on serverless
 hosting, where no worker may be running); the worker retries any that fail and still sends the
-scheduled reminders and reports. The link uses `APP_URL`, which production now requires to be the
+scheduled reminders and reports (on Vercel, a daily scheduled run at `/api/cron/worker` does this
+work). The link uses `APP_URL`, which production now requires to be the
 public https address.
 
 **Separation of duties.** Credit and approval stages exclude the initiator, the endorser and anyone who
